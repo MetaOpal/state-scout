@@ -90,7 +90,11 @@ header #restart{margin-left:0}
 
 
 #finish{margin:auto;padding:clamp(14px,4vw,26px);width:min(420px,94vw);max-height:94dvh;overflow:auto;text-align:center}
-#finish::backdrop{background:#07142699}
+#resultsLayer{display:grid;position:fixed;inset:0;place-items:center;background:#07142699;z-index:10000}
+#finish{background:#18263b;border:1px solid #526883;line-height:1.6;outline:none}
+#finish button{width:100%}
+#finish button:disabled{pointer-events:none;color:inherit;opacity:1}
+#finish h2{margin:0}
 #finish h2{font-size:25px;font-weight:900}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);padding:14px 0;margin:16px 0;background:#101e32;border-block:1px solid #405570;color:#c3d5e6;font-size:13px}
 .metrics div+div{border-left:1px solid #405570}
@@ -165,7 +169,7 @@ body{font-family:Lora,Georgia,serif;font-synthesis:none}
 
 <div id=controls><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button><button id=fit aria-label="Reset view"><svg width=21 height=21 fill=none stroke=currentColor stroke-width=2.4><path d="M2 8V2H8M13 2H19V8M19 13V19H13M8 19H2V13"/></svg></button></div><div id=feedback role=status></div><div id=cityAnswer role=status></div><div id=modes role=group aria-label="Choose a quiz"><button id=statesMode>States</button><button id=capitalsMode>Capitals</button></div></main>
 <footer><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div></footer></section>
-<dialog id=finish aria-labelledby=total>
+<div id=resultsLayer hidden><div id=finish role=dialog aria-modal=true aria-labelledby=total tabindex=-1>
 <h2 id=total></h2>
 <div class=metrics>
 <div>Score<strong id=finalScore></strong></div>
@@ -176,7 +180,7 @@ body{font-family:Lora,Georgia,serif;font-synthesis:none}
 <button id=again class=primary>Play again</button>
 <button id=retry>Retry missed states</button>
 <button id=viewMap>View map</button>
-</dialog>
+</div></div>
 <dialog id=modal><h2 id=title></h2><p id=details></p><button id=accept class=primary>Yes</button><button id=cancel>No</button></dialog>
 <!-- Lora font license
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
@@ -516,7 +520,7 @@ map.onpointercancel=e=>{moved=true;fingers.delete(e.pointerId)}
 map.onpointerup=e=>{if(fingers.delete(e.pointerId)&&!moved&&hit)guess(hit)}
 function begin(set){
  clearAnswer();
- if($('finish').open)$('finish').close();
+ hideResults();
  $('modes').hidden=false;
  clearTimeout(timer);cancelAnimationFrame(frame);started=null;$('time').textContent='00:00';
  const previous=deck;
@@ -564,7 +568,8 @@ function next(){
  $('misses').hidden=$('retry').hidden=!missed.length;
  $('missCount').textContent=missed.length+' missed '+noun()+(missed.length===1?'':'s');
  $('missNames').textContent=missed.map(n=>cityMode?labelFor(n)+' ('+n+')':n).join(', ');
- $('finish').showModal();return
+ $('retry').textContent='Retry missed '+noun()+'s';
+ showResults();return
  }
  locked=false;$('target').textContent=labelFor(deck[index]);$('count').textContent=(cityMode?'Capital ':'State ')+(index+1)+' of '+deck.length
 }
@@ -592,12 +597,31 @@ function show(title,content,label='Got it',action){
  $('title').textContent=title;$('details').textContent=content;$('accept').textContent=label;$('cancel').hidden=!action;
  $('accept').onclick=()=>{$('modal').close();action?.()};$('modal').showModal()
 }
-$('summary').onclick=()=>$('finish').showModal();
-$('viewMap').onclick=()=>$('finish').close();
+let unlockResults;
+const actions=['again','retry','viewMap'];
+function hideResults(){
+ clearTimeout(unlockResults);
+ $('resultsLayer').hidden=true;
+ $('game').inert=false
+}
+function showResults(){
+ if(index!==deck.length||!$('resultsLayer').hidden)return;
+ locked=true;
+ $('game').inert=true;
+ // Ignore the final tap and rapid follow-up clicks without delaying the scores.
+ for(const id of actions)$(id).disabled=true;
+ $('resultsLayer').hidden=false;
+ $('finish').scrollTop=0;
+ $('finish').focus({preventScroll:true});
+ unlockResults=setTimeout(()=>{for(const id of actions)$(id).disabled=false},500)
+}
+$('summary').onclick=showResults;
+$('viewMap').onclick=()=>{hideResults();$('summary').focus()};
 $('newGame').onclick=()=>begin(names);
 $('cancel').onclick=()=>$('modal').close();
 $('restart').onclick=()=>show('Reset quiz?','All progress will be lost.','Yes',()=>begin(names));
-$('again').onclick=()=>begin(names);$('retry').onclick=()=>{begin(missed);playRound()};
+$('again').onclick=()=>{if(!$('again').disabled)begin(names)};
+$('retry').onclick=()=>{if(!$('retry').disabled&&missed.length){begin(missed);playRound()}};
 (data=>{
  names=Object.keys(data);for(const n of names){
  const p=paths[n]=document.createElementNS(map.namespaceURI,'path');p.dataset.state=n;p.setAttribute('d',data[n]);if(n==='Alaska')p.setAttribute('transform','translate(52 -187) scale(1.38)');
