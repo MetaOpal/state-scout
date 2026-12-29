@@ -158,6 +158,16 @@ body{font-family:Lora,Georgia,serif;font-synthesis:none}
 #time,.metrics strong,.stats b,#count{font-variant-numeric:lining-nums tabular-nums}
 #time{min-width:5ch;text-align:center}
 .brand{white-space:nowrap;letter-spacing:-.035em}
+#finish .metrics{margin:10px 0 4px;padding:8px 0}
+#attemptSummary,#retryTip{font-size:14px;color:#c3d5e6;margin:5px 0}
+#breakdown{margin:10px 0;text-align:left;font-size:15px}
+.band{display:grid;grid-template-columns:12px 1fr auto 22px;align-items:center;gap:9px;min-height:36px;border-bottom:1px solid #394e66}
+.band i{width:12px;height:12px;box-shadow:0 0 0 1px #ffffff30}
+.band input{width:18px;height:18px;accent-color:#92cdff;cursor:pointer;margin:0}
+.band:has(input:not([hidden])){cursor:pointer}
+.band:has(input:not([hidden])):hover{background:#293d56}
+#finish #retry:disabled{opacity:.6}
+#finish .metrics strong{font-size:clamp(16px,5vw,23px)}
 </style>
 <section id="game" aria-label="State Scout"><header><svg width="42" height="46" viewBox="0 0 42 46"><path fill="#2769ec" d="M1 16L14 11L28 16L41 11V38L28 43L14 38L1 43Z"/><path fill="#75adff" d="M14 11L28 16V43L14 38Z"/><path fill="#ff5869" stroke="white" stroke-width="2" d="M21 30Q8 18 8 13A13 13 0 0 1 34 13Q34 18 21 30Z"/><circle fill="white" cx="21" cy="13" r="5"/></svg><div class=brand>State <span>Scout</span></div>
 <div id=clock title="Elapsed time"><svg viewBox="0 0 24 26" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" fill="none"><circle cx="12" cy="15" r="9"/><path d="M9 2h6M12 2v4M19 8l2-2M12 15l3-4"/></svg><span id=time role=timer aria-label="Elapsed time">00:00</span></div>
@@ -176,9 +186,16 @@ body{font-family:Lora,Georgia,serif;font-synthesis:none}
 <div>Time<strong id=finalTime></strong></div>
 <div>Accuracy<strong id=finalAccuracy></strong></div>
 </div>
+<p id=attemptSummary></p>
+<div id=breakdown><div class=band><i id=chip0></i><span>1st try</span><span id=band0></span></div>
+<label class=band><i id=chip1></i><span>2nd try</span><span id=band1></span><input type=checkbox id=pick1 aria-label="Retry 2nd try"></label>
+<label class=band><i id=chip2></i><span>3rd try</span><span id=band2></span><input type=checkbox id=pick2 aria-label="Retry 3rd try"></label>
+<label class=band><i id=chip3></i><span>Missed</span><span id=band3></span><input type=checkbox id=pick3 aria-label="Retry missed"></label>
+</div>
+<p id=retryTip>Select the groups you want to retry.</p>
 <details id=misses><summary id=missCount></summary><p id=missNames></p></details>
 <button id=again class=primary>Play again</button>
-<button id=retry>Retry missed states</button>
+<button id=retry>Retry selected</button>
 <button id=viewMap>View map</button>
 </div></div>
 <dialog id=modal><h2 id=title></h2><p id=details></p><button id=accept class=primary>Yes</button><button id=cancel>No</button></dialog>
@@ -378,7 +395,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 const $=id=>document.getElementById(id), map=$('map'), paths={},colors=['#F4F4F4','#D9BE2D','#E87732','#A22E29'];
 $('legend').innerHTML=['1st try','2nd try','3rd try','Missed'].map((v,i)=>'<div class=item><i style="--color:'+colors[i]+'"></i>'+v+'</div>').join('');
 let names,deck,index,wrong,correct,missed,locked,timer,z=1,x=0,y=0;
-let started=null,frame;
+let started=null,frame,attempts,bands;
 // City centers projected into the embedded SVG, including the repositioned insets.
 // Coordinate reference https://www.geolocatify.com/reference/us-state-capitals.html
 const capitals={"Alabama": ["Montgomery", 682.6, 440.52], "Alaska": ["Juneau", 302.06, 610.78], "Arizona": ["Phoenix", 197.24, 399.76], "Arkansas": ["Little Rock", 566.61, 394.24], "California": ["Sacramento", 55.56, 248.04], "Colorado": ["Denver", 342.94, 273.89], "Connecticut": ["Hartford", 885.77, 187.11], "Delaware": ["Dover", 852.08, 256.25], "Florida": ["Tallahassee", 726.24, 479.78], "Georgia": ["Atlanta", 714.97, 405.12], "Hawaii": ["Honolulu", 382.4, 644.5], "Idaho": ["Boise", 170.09, 157.69], "Illinois": ["Springfield", 607.72, 276.13], "Indiana": ["Indianapolis", 667.78, 271.76], "Iowa": ["Des Moines", 538.28, 238.13], "Kansas": ["Topeka", 503.64, 297.04], "Kentucky": ["Frankfort", 694.04, 304.98], "Louisiana": ["Baton Rouge", 591.93, 491.38], "Maine": ["Augusta", 917.1, 118.63], "Maryland": ["Annapolis", 836.43, 263.8], "Massachusetts": ["Boston", 908.67, 167.13], "Michigan": ["Lansing", 687.15, 201.37], "Minnesota": ["Saint Paul", 544.63, 161.68], "Mississippi": ["Jackson", 608.89, 448.11], "Missouri": ["Jefferson City", 565.22, 306.51], "Montana": ["Helena", 248.36, 103.91], "Nebraska": ["Lincoln", 486.66, 256.91], "Nevada": ["Carson City", 88.18, 242.9], "New Hampshire": ["Concord", 896.04, 150.42], "New Jersey": ["Trenton", 859.99, 229.64], "New Mexico": ["Santa Fe", 316.86, 364.57], "New York": ["Albany", 863.58, 171.62], "North Carolina": ["Raleigh", 812.98, 343.26], "North Dakota": ["Bismarck", 423.47, 118.27], "Ohio": ["Columbus", 721.37, 260.85], "Oklahoma": ["Oklahoma City", 470.25, 378.86], "Oregon": ["Salem", 70.3, 101.18], "Pennsylvania": ["Harrisburg", 823.79, 236.12], "Rhode Island": ["Providence", 906.11, 180.44], "South Carolina": ["Columbia", 776.25, 390.69], "South Dakota": ["Pierre", 427.67, 173.88], "Tennessee": ["Nashville", 665.0, 354.99], "Texas": ["Austin", 463.92, 497.45], "Utah": ["Salt Lake City", 228.5, 235.26], "Vermont": ["Montpelier", 873.66, 131.43], "Virginia": ["Richmond", 826.18, 299.19], "Washington": ["Olympia", 85.66, 56.05], "West Virginia": ["Charleston", 750.23, 293.96], "Wisconsin": ["Madison", 606.71, 201.23], "Wyoming": ["Cheyenne", 348.74, 242.23]}, dots={};
@@ -529,7 +546,7 @@ function begin(set){
   const j=1+Math.floor(Math.random()*(deck.length-1));
   [deck[0],deck[j]]=[deck[j],deck[0]]
  }
- index=correct=0;missed=[];
+ index=correct=attempts=0;bands=[[],[],[],[]];missed=bands[3];
  for(const p of Object.values(paths)){p.removeAttribute('class');p.removeAttribute('style')}
  locked=true;wrong=0;stats();
  $('target').textContent=$('feedback').textContent='';
@@ -551,7 +568,7 @@ function playRound(){
 }
 function stats(){
  $('tries').setAttribute('aria-valuenow',String(3-wrong));
- $('score').textContent=correct;$('accuracy').textContent=Math.round(100*correct/(index||1))+'%';
+ $('score').textContent=correct;$('accuracy').textContent=(Math.round(1000*correct/(attempts||1))/10)+'%';
  $('bar').max=deck.length;$('bar').value=index;
 }
 function next(){
@@ -560,15 +577,27 @@ function next(){
  if(index===deck.length){
  document.querySelectorAll('.playing').forEach(el=>el.hidden=true);$('result').hidden=false;
  $('restart').hidden=true;
- $('total').textContent=missed.length?'Round complete':'Perfect score!';
+ $('total').textContent=bands[0].length===index?'Perfect score!':'Round complete';
  $('finalScore').textContent=correct+' / '+index;
  $('finalTime').textContent=$('time').textContent;
  $('finalAccuracy').textContent=$('accuracy').textContent;
  $('misses').open=false;
- $('misses').hidden=$('retry').hidden=!missed.length;
+ $('misses').hidden=!missed.length;
  $('missCount').textContent=missed.length+' missed '+noun()+(missed.length===1?'':'s');
  $('missNames').textContent=missed.map(n=>cityMode?labelFor(n)+' ('+n+')':n).join(', ');
- $('retry').textContent='Retry missed '+noun()+'s';
+ $('attemptSummary').textContent=correct+' correct in '+attempts+(attempts===1?' guess':' guesses');
+ bands.forEach((group,i)=>{
+  $('chip'+i).style.background=colors[i];
+  $('band'+i).textContent=group.length+' '+noun()+(group.length===1?'':'s');
+  if(i){
+   const box=$('pick'+i);
+   box.hidden=!group.length;
+   box.checked=!!group.length;
+   box.onchange=updateRetry
+  }
+ });
+ $('retryTip').hidden=$('retry').hidden=bands[0].length===index;
+ updateRetry();
  showResults();return
  }
  locked=false;$('target').textContent=labelFor(deck[index]);$('count').textContent=(cityMode?'Capital ':'State ')+(index+1)+' of '+deck.length
@@ -576,11 +605,12 @@ function next(){
 function guess(n){
  if(started===null||locked||paths[n].classList.contains('done'))return;
  const t=deck[index],p=paths[t],ok=n===t;
+ attempts++;
  if(!ok&&++wrong<3){
  $('feedback').textContent='Try again!';
  paths[n].classList.add('bad');setTimeout(()=>paths[n].classList.remove('bad'),430);stats();return
  }
- locked=true;if(ok)correct++;else{missed.push(t);reset()}
+ locked=true;bands[wrong].push(t);if(ok)correct++;else reset();
  if(cityMode){highlight(null);dots[t].classList.add(ok?'solved':'reveal')}
  p.style.setProperty('--color',colors[wrong]);p.classList.remove('bad');p.classList.add('done');
  index++;
@@ -596,6 +626,14 @@ function guess(n){
 function show(title,content,label='Got it',action){
  $('title').textContent=title;$('details').textContent=content;$('accept').textContent=label;$('cancel').hidden=!action;
  $('accept').onclick=()=>{$('modal').close();action?.()};$('modal').showModal()
+}
+function selectedItems(){
+ return bands.slice(1).flatMap((group,i)=>$('pick'+(i+1)).checked?group:[])
+}
+function updateRetry(){
+ const n=selectedItems().length;
+ $('retry').textContent='Retry selected ('+n+')';
+ $('retry').disabled=!n||$('again').disabled
 }
 let unlockResults;
 const actions=['again','retry','viewMap'];
@@ -613,7 +651,7 @@ function showResults(){
  $('resultsLayer').hidden=false;
  $('finish').scrollTop=0;
  $('finish').focus({preventScroll:true});
- unlockResults=setTimeout(()=>{for(const id of actions)$(id).disabled=false},500)
+ unlockResults=setTimeout(()=>{for(const id of actions)$(id).disabled=false;updateRetry()},500)
 }
 $('summary').onclick=showResults;
 $('viewMap').onclick=()=>{hideResults();$('summary').focus()};
@@ -621,7 +659,7 @@ $('newGame').onclick=()=>begin(names);
 $('cancel').onclick=()=>$('modal').close();
 $('restart').onclick=()=>show('Reset quiz?','All progress will be lost.','Yes',()=>begin(names));
 $('again').onclick=()=>{if(!$('again').disabled)begin(names)};
-$('retry').onclick=()=>{if(!$('retry').disabled&&missed.length){begin(missed);playRound()}};
+$('retry').onclick=()=>{const list=selectedItems();if(!$('retry').disabled&&list.length){begin(list);playRound()}};
 (data=>{
  names=Object.keys(data);for(const n of names){
  const p=paths[n]=document.createElementNS(map.namespaceURI,'path');p.dataset.state=n;p.setAttribute('d',data[n]);if(n==='Alaska')p.setAttribute('transform','translate(52 -187) scale(1.38)');
