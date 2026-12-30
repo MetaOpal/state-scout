@@ -188,16 +188,17 @@ footer{position:relative}
 #hint.fading{opacity:0;transition:opacity var(--flash-fade)}
 #locator{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:3px solid white;box-shadow:0 0 0 1px #14304266,inset 0 0 0 1px #14304255;opacity:0}
 @media(prefers-reduced-motion:reduce){#hint.fading{transition:none}}
-#musicPanel{position:fixed;z-index:9000;background:#17263b;border:1px solid #58718d;color:#edf5ff;width:min(322px,96vw);padding:16px;font:700 15px Lora,Georgia,serif;max-height:80dvh;overflow:auto;box-shadow:0 9px 24px #06152340}
+#musicPanel{position:fixed;z-index:9000;background:#17263b;border:1px solid #58718d;color:#edf5ff;width:min(326px,96vw);padding:14px;font:700 15px Lora,Georgia,serif;max-height:80dvh;overflow:auto;box-shadow:0 9px 24px #06152340}
 #musicPanel .line{display:flex;justify-content:space-between;align-items:center;gap:9px}
-#musicPanel button{padding:7px 10px;font-size:14px}
-#musicPanel .song{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 12px}
-#musicPanel .song[aria-pressed=true]{background:#234767;border-color:#92cdff;color:#c3e5ff}
+#musicPanel button{padding:5px 7px;font-size:14px;min-height:32px}
+#themeSelect{width:100%;display:block;margin-top:13px;padding:6px 7px;border:1px solid #586e89;background:#293d56;color:#edf5ff;font:inherit;font-size:14px;cursor:pointer;border-radius:0;height:34px}
+#musicPanel #tempoTitle small{margin:0;color:inherit}
+@media(max-width:335px){#musicPanel{padding:10px;font-size:14px}#musicPanel button{font-size:13px}}
 #musicPanel small{display:block;color:#bed0df;font-size:12px;margin-top:3px}
 #musicPanel label{display:flex;gap:8px;align-items:center;cursor:pointer}
 #musicPanel input{margin:0;accent-color:#92cdff;cursor:pointer}
 #musicPanel input[type=checkbox]{width:17px;height:17px}
-#musicPanel .slider{margin:15px 0;display:grid;grid-template-columns:60px 1fr 70px}
+#musicPanel .slider{margin:13px 0;display:grid;grid-template-columns:67px minmax(0,1fr) 66px}
 #musicPanel input[type=range]{width:100%;min-width:0}
 #musicPanel output{text-align:right;color:#a8dfff;font-size:14px}
 #musicPanel #musicStatus{margin-top:12px}
@@ -216,8 +217,8 @@ footer{position:relative}
  #stateFlag{left:92%;width:16%;height:clamp(23px,6vw,31px)}
  #prompt:has(#stateFlag:not([hidden])) h1{font-size:min(23px,6.3cqi)}
 }
-#musicPanel #speed{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:#526883;border:1px solid #526883;margin:6px 0 15px}
-#musicPanel #speed button{padding:9px 0;border:0;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
+#musicPanel #speed{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:13px 0}
+#musicPanel #speed button{padding:5px 0;min-width:0;font-size:14px;font-variant-numeric:tabular-nums}
 #musicPanel #speed button[aria-pressed=true]{background:#92cdff;color:#102036}
 #musicPanel #speed button:focus-visible{outline:2px solid white;outline-offset:-2px}
 #musicBtn.enabled .slash{display:none}
@@ -307,17 +308,15 @@ footer #version{right:5px;bottom:1px;font-size:9px}
 <div id=controls><button id=autoZoom aria-label="Automatic hover zoom" aria-pressed=true>Auto</button><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button><button id=fit aria-label="Reset view"><svg width=21 height=21 fill=none stroke=currentColor stroke-width=2.4><path d="M2 8V2H8M13 2H19V8M19 13V19H13M8 19H2V13"/></svg></button></div><div id=locator aria-hidden="true" hidden></div><div id=feedback role=status></div><div id=hint role=status aria-live=polite></div><div id=cityAnswer role=status></div><div id=modes role=group aria-label="Choose a quiz"><button id=statesMode>States</button><button id=capitalsMode>Capitals</button></div></main>
 <footer><div id="utilities"><div id=musicSplit role=group aria-label="Audio controls"><button id=musicBtn aria-label="Music" aria-pressed=false><svg width=19 height=19 viewBox="0 0 24 24" fill="currentColor" aria-hidden=true><path d="M9 5L21 2V16A4 3.3 0 1 1 19 13.1V7L11 9V18A4 3.3 0 1 1 9 15.1Z"/><g class=slash fill=none stroke-linecap=round><path d="M3 3L21 21" stroke="#293d56" stroke-width="5"/><path d="M3 3L21 21" stroke="currentColor" stroke-width="2.4"/></g></svg></button><button id=fxOn aria-label="Sound effects" aria-pressed=true><svg width=19 height=19 viewBox="0 0 24 24" aria-hidden=true fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class=waves d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class=mute d="M16 9L22 15M16 15L22 9"/></svg></button><button id=musicSettings aria-label="Audio settings" title="Audio settings" aria-expanded=false aria-controls=musicPanel><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1H11L6 7Z" fill="currentColor"/></svg></button></div>
 <label id=helpToggle title="Briefly name incorrect guesses"><input id=help type=checkbox>Help</label>
-</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.29</small></footer></section>
+</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.30</small></footer></section>
 <aside id="musicPanel" hidden aria-label="Audio settings">
-<div class=line><strong>Audio settings</strong></div>
-<button class=song id=folk>Small Town America</button>
-<button class=song id=retro>Retro Geography</button>
-<label class=slider>Volume<input type=range min=0 max=100 id=level><output id=pct></output></label>
-<div id=tempoTitle>Tempo (BPM)</div><div id=speed role=group aria-labelledby=tempoTitle><button id=bpm80 aria-label="80 BPM">80</button><button id=bpm90 aria-label="90 BPM">90</button><button id=bpm100 aria-label="100 BPM">100</button><button id=bpm110 aria-label="110 BPM">110</button><button id=bpm120 aria-label="120 BPM">120</button><button id=bpm130 aria-label="130 BPM">130</button><button id=bpm140 aria-label="140 BPM">140</button></div>
-<div class=line><button id=defaultSpeed>Default tempo</button><button id=shuffleMusic>New variation</button></div>
-<div class=line style="margin-top:13px"><label><input type=checkbox id=repeatMusic>Loop phrase</label><button id=audition>Preview</button></div>
-<div style="border-top:1px solid #526883;margin-top:14px;padding-top:12px">
-<label class=slider style="margin-bottom:0">Effects<input type=range id=fxLevel min=0 max=100 aria-label="Sound effects volume"><output id=fxPct></output></label></div>
+<div class=line><strong>Audio settings</strong><button id=defaultSpeed>Reset tempo</button></div>
+<select id=themeSelect aria-label="Music theme"><option value="0">Small Town America</option><option value="1">Retro Geography</option></select>
+<label class=slider>Music<input type=range min=0 max=100 id=level><output id=pct></output></label>
+<label class=slider>Effects<input type=range id=fxLevel min=0 max=100 aria-label="Sound effects volume"><output id=fxPct></output></label>
+<div class=line id=tempoTitle>Tempo<small>BPM</small></div>
+<div id=speed role=group aria-labelledby=tempoTitle><button id=bpm80 aria-label="80 BPM">80</button><button id=bpm90 aria-label="90 BPM">90</button><button id=bpm100 aria-label="100 BPM">100</button><button id=bpm110 aria-label="110 BPM">110</button><button id=bpm120 aria-label="120 BPM">120</button><button id=bpm130 aria-label="130 BPM">130</button><button id=bpm140 aria-label="140 BPM">140</button></div>
+<div class=line><label><input type=checkbox id=repeatMusic>Loop phrase</label><button id=shuffleMusic>New variation</button></div>
 <small id=musicStatus role=status></small>
 </aside>
 <div id=resultsLayer hidden><div id=finish role=dialog aria-modal=true aria-labelledby=total tabindex=-1>
@@ -954,8 +953,7 @@ function sync(){
  $('repeatMusic').checked=cfg.loop
  $('level').value=cfg.volume;$('pct').textContent=cfg.volume+'%'
  for(const n of presets)$('bpm'+n).setAttribute('aria-pressed',String(n===cfg.bpm[cfg.id]))
- ;['folk','retro'].forEach((n,i)=>$(n).setAttribute('aria-pressed',String(i===cfg.id)))
- $('audition').hidden=round||cfg.enabled;$('audition').textContent=preview?'Stop preview':'Preview'
+ $('themeSelect').value=String(cfg.id)
  $('musicStatus').textContent=issue
 }
 function place(){
@@ -1040,9 +1038,8 @@ function speed(n){cfg.bpm[cfg.id]=n;if(playing)start(true);save()}
 for(const n of presets)$('bpm'+n).onclick=()=>{if(cfg.bpm[cfg.id]!==n)speed(n)}
 $('defaultSpeed').onclick=()=>speed(tracks[cfg.id][2])
 $('repeatMusic').onchange=e=>{cfg.loop=e.target.checked;if(playing)start(true);save()}
-$('audition').onclick=()=>preview?stop():start()
 function change(id){cfg.id=id;if(!round||cfg.enabled)start();save()}
-$('folk').onclick=()=>change(0);$('retro').onclick=()=>change(1)
+$('themeSelect').onchange=e=>change(+e.target.value)
 $('shuffleMusic').onclick=()=>change(cfg.id)
 sync()
 return {
