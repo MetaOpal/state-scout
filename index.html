@@ -307,7 +307,7 @@ footer #version{right:5px;bottom:1px;font-size:9px}
 <div id=controls><button id=autoZoom aria-label="Automatic hover zoom" aria-pressed=true>Auto</button><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button><button id=fit aria-label="Reset view"><svg width=21 height=21 fill=none stroke=currentColor stroke-width=2.4><path d="M2 8V2H8M13 2H19V8M19 13V19H13M8 19H2V13"/></svg></button></div><div id=locator aria-hidden="true" hidden></div><div id=feedback role=status></div><div id=hint role=status aria-live=polite></div><div id=cityAnswer role=status></div><div id=modes role=group aria-label="Choose a quiz"><button id=statesMode>States</button><button id=capitalsMode>Capitals</button></div></main>
 <footer><div id="utilities"><div id=musicSplit role=group aria-label="Audio controls"><button id=musicBtn aria-label="Music" aria-pressed=false><svg width=19 height=19 viewBox="0 0 24 24" fill="currentColor" aria-hidden=true><path d="M9 5L21 2V16A4 3.3 0 1 1 19 13.1V7L11 9V18A4 3.3 0 1 1 9 15.1Z"/><g class=slash fill=none stroke-linecap=round><path d="M3 3L21 21" stroke="#293d56" stroke-width="5"/><path d="M3 3L21 21" stroke="currentColor" stroke-width="2.4"/></g></svg></button><button id=fxOn aria-label="Sound effects" aria-pressed=true><svg width=19 height=19 viewBox="0 0 24 24" aria-hidden=true fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class=waves d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class=mute d="M16 9L22 15M16 15L22 9"/></svg></button><button id=musicSettings aria-label="Audio settings" title="Audio settings" aria-expanded=false aria-controls=musicPanel><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1H11L6 7Z" fill="currentColor"/></svg></button></div>
 <label id=helpToggle title="Briefly name incorrect guesses"><input id=help type=checkbox>Help</label>
-</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.28</small></footer></section>
+</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.29</small></footer></section>
 <aside id="musicPanel" hidden aria-label="Audio settings">
 <div class=line><strong>Audio settings</strong></div>
 <button class=song id=folk>Small Town America</button>
@@ -900,43 +900,18 @@ try{
  if(c&&[0,1].includes(c.id)&&Array.isArray(c.bpm)&&c.bpm.length===2&&c.bpm.every(n=>n>=68&&n<=168)&&c.volume>=0&&c.volume<=100)cfg=c
 }catch{}
 let ctx,worker,playing=false,round=false,serial=0,seed=0,queue=[],bus,preview=false,job=false,interval,issue=''
-function retro(kind){
- const rate=32000,tau=2*Math.PI
- const patterns=[
- [[0,0]],[[0,-9]],[[0,-5],[.106,-12]],[[0,-5],[.092,0]],
- [[0,-8],[.113,-3],[.231,0]],[[0,-8],[.087,-3],[.18,0],[.31,4],[.41,7]],
- [[0,0],[.062,7],[.125,12],[.218,4]]
-]
- const a=new Float32Array(Math.floor(rate*.6))
- function layer(at,duration,level,attack,decay,fn){
-  const off=Math.round(at*rate),n=Math.floor(duration*rate)
-  for(let i=0;i<n;i++){
-   const t=i/rate
-   a[off+i]+=level*fn(t)*Math.min(1,t/attack)*Math.exp(-decay*i/n)*Math.min(1,(n-i)/(rate*.005))
-  }
- }
- const bonus=kind>2
- patterns[kind].forEach(([at,p],i)=>{
- const f=508*2**(p/12),g=(i===0?1:.84)*(bonus?.85:1)
- function chip(start,hz,d,amp){
-     layer(start,d,amp,.003,1.45,t=>Math.sin(tau*hz*t)+.21*Math.sin(3*tau*hz*t)+.08*Math.sin(5*tau*hz*t))
-    }
-    chip(at,f,.068,g)
-    if(kind===0)chip(at+.043,f*1.5,.067,.75*g)
-    if(kind===1)chip(at+.012,f*.96,.108,.64*g)
-    if(kind===2&&i===1)chip(at+.084,f*.75,.078,.8*g)
- })
- let end=a.length,peak=0,energy=0
- while(end>1&&Math.abs(a[end-1])<.00003)end--
- for(const x of a){peak=Math.max(peak,Math.abs(x));energy+=x*x}
- const gain=Math.min(.79/peak,Math.sqrt((bonus?140:kind===2?95:59)/energy))*.73
- const out=a.slice(0,Math.min(end+40,a.length))
- for(let i=0;i<out.length;i++)out[i]*=gain
- return out
-}
-
-const fxCache=[], voices=new Set()
+// Africa Scout v3.11 effects, routed through State Scout's audio controls.
+const voices=new Set()
 let fxBus
+function note(dest,t,key,len,gain,type='sine',slide=0){
+ const o=ctx.createOscillator(),a=ctx.createGain(),f=440*2**((key-69)/12);
+ o.type=type;o.frequency.setValueAtTime(f,t);
+ if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+len*.8);
+ a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(gain,t+.005);
+ a.gain.exponentialRampToValueAtTime(.00001,t+len);
+ o.connect(a);a.connect(dest);voices.add(o);o.onended=()=>voices.delete(o);o.start(t);o.stop(t+len+.01)
+}
+const cues={start:[60,64,67],correct:[76,83],wrong:[50],miss:[60,55,48],finish:[67,72,76,79],perfect:[72,76,79,84,88,91]};
 if(typeof cfg.fx!=='boolean')cfg.fx=true
 if(!Number.isFinite(cfg.fxVolume)||cfg.fxVolume<0||cfg.fxVolume>100)cfg.fxVolume=20
 function effect(kind,delay=0){
@@ -945,16 +920,10 @@ function effect(kind,delay=0){
   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
   if(ctx.state!=='running')ctx.resume().catch(()=>{})
   if(!fxBus){fxBus=ctx.createGain();fxBus.gain.value=cfg.fxVolume/100;fxBus.connect(ctx.destination)}
-  if(!fxCache[kind]){
-   const data=retro(kind),buf=ctx.createBuffer(1,data.length,32000)
-   buf.copyToChannel(data,0);fxCache[kind]=buf
-  }
-  const src=ctx.createBufferSource()
-  src.buffer=fxCache[kind]
-  if(kind<2&&src.playbackRate)src.playbackRate.value=.975+Math.random()*.05
-  src.connect(fxBus)
-  src.onended=()=>voices.delete(src)
-  src.start(ctx.currentTime+delay);voices.add(src)
+  const id=['correct','wrong','miss','start','finish','perfect'][kind]
+  const speed=id==='correct'?.046:.083
+  const at=ctx.currentTime+delay
+  cues[id].forEach((k,i)=>note(fxBus,at+i*speed,k,.155,.086,'square',id==='wrong'?.64:0))
  }catch{}
 }
 function silenceFX(){
