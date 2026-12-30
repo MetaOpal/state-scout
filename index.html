@@ -184,8 +184,6 @@ footer{position:relative}
 #hint.fading{opacity:0;transition:opacity var(--flash-fade)}
 #locator{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:3px solid white;box-shadow:0 0 0 1px #14304266,inset 0 0 0 1px #14304255;opacity:0}
 @media(prefers-reduced-motion:reduce){#hint.fading{transition:none}}
-header #musicBtn{margin:0;flex:none;padding:8px}
-#musicBtn.enabled{color:#a8dfff;background:#183c59;border-color:#74acd7}
 #musicPanel{position:fixed;z-index:9000;background:#17263b;border:1px solid #58718d;color:#edf5ff;width:min(322px,96vw);padding:16px;font:700 15px Lora,Georgia,serif;max-height:80dvh;overflow:auto;box-shadow:0 9px 24px #06152340}
 #musicPanel .line{display:flex;justify-content:space-between;align-items:center;gap:9px}
 #musicPanel button{padding:7px 10px;font-size:14px}
@@ -200,7 +198,7 @@ header #musicBtn{margin:0;flex:none;padding:8px}
 #musicPanel output{text-align:right;color:#a8dfff;font-size:14px}
 #musicPanel #musicStatus{margin-top:12px}
 #musicPanel #musicStatus:empty{display:none}
-@media(max-width:520px){header>svg,#clock svg{display:none}header #musicBtn{padding:5px}.brand{font-size:15px}}
+@media(max-width:520px){header>svg,#clock svg{display:none}.brand{font-size:15px}}
 @media(max-width:370px){.brand span{display:none}header{gap:4px}#clock{font-size:14px}}
 #prompt{position:relative}
 #stateFlag{position:absolute;left:97%;top:50%;transform:translate(-50%,-50%);width:16.8%;max-width:86px;height:clamp(26px,3.6vw,43px);object-fit:contain;filter:drop-shadow(0 0 1px #ffffff70)}
@@ -218,14 +216,9 @@ header #musicBtn{margin:0;flex:none;padding:8px}
 #musicPanel #speed button{padding:9px 0;border:0;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
 #musicPanel #speed button[aria-pressed=true]{background:#92cdff;color:#102036}
 #musicPanel #speed button:focus-visible{outline:2px solid white;outline-offset:-2px}
-#musicSplit{display:flex;align-items:stretch;flex:none}
-#musicSplit button{margin:0}
-#musicSplit #musicBtn.enabled{color:#102036;background:#92cdff;border-color:#92cdff}
 #musicBtn.enabled .slash{display:none}
-#musicSplit #musicSettings{border-left:0;padding:0 8px;min-width:30px}
 #musicSettings[aria-expanded=true] svg{transform:rotate(180deg)}
 #musicSplit button:focus-visible{outline:2px solid white;outline-offset:-3px}
-@media(max-width:520px){#musicSplit #musicSettings{padding:0 5px;min-width:25px}}
 @media(max-width:410px){header .brand span{display:none}}
 #controls #autoZoom{position:absolute;right:0;bottom:calc(100% + 5px);font-size:12px;height:28px;letter-spacing:-.03em;border:1px solid #576a8a}
 #controls #autoZoom[aria-pressed=true]{color:#102036;background:#92cdff;border-color:#284879}
@@ -241,7 +234,6 @@ header .brand{font-size:23px}
 #game{container-type:inline-size}
 #game footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;min-height:58px;height:auto;padding:8px 2.5% 10px}
 #utilities{display:flex;align-items:center;gap:16px;justify-self:start}
-#utilities #musicBtn{padding:6px 9px;font-size:14px}
 #utilities #helpToggle{font-size:14px}
 footer .stats{justify-self:end;border:none;padding:0;gap:17px}
 footer #legend{justify-self:center;gap:16px}
@@ -250,7 +242,6 @@ footer #version{right:5px;bottom:1px;font-size:9px}
 @container (max-width:940px){
  #game footer{padding-inline:1.6%;gap:6px}
  #utilities{gap:10px}
- #musicBtn span{display:none}
  footer #legend,footer .stats{gap:10px}
  footer .item{font-size:12px;gap:4px}
  footer .stats b{font-size:17px}
@@ -271,8 +262,6 @@ footer #version{right:5px;bottom:1px;font-size:9px}
  header #restart{padding:5px 7px;font-size:13px}
  header #restart svg{width:15px;height:15px}
  #utilities{gap:7px}
- #utilities #musicBtn{padding:5px}
- #utilities #musicSettings{min-width:25px;padding:0 5px}
  #utilities #helpToggle{gap:4px;font-size:12px}
  #help{width:14px;height:14px}
  footer .stats{gap:8px}
@@ -291,14 +280,16 @@ footer #version{right:5px;bottom:1px;font-size:9px}
  #game footer{min-height:0;padding-block:3px 9px;row-gap:3px}
  header #restart{padding:4px 8px}
  header #clock{font-size:17px}
- #utilities #musicBtn{padding-block:3px}
 }
-#musicSplit #fxOn{padding:0;width:37px;border-left:0}
-#musicSplit #fxOn[aria-pressed=true]{color:#102036;background:#92cdff}
 #musicSplit #fxOn[aria-pressed=false] .waves,#musicSplit #fxOn[aria-pressed=true] .mute{display:none}
-#musicSplit #musicBtn.enabled{border-right-color:#526883}
-@container(max-width:470px){#musicSplit #fxOn{width:30px}}
 @container(max-width:355px){footer .stats .item{flex-direction:column;gap:0}}
+#musicSplit{--side:36px;display:grid;grid-template-columns:repeat(3,var(--side));gap:1px;padding:1px;background:#526883;flex:none}
+#musicSplit>button{display:grid;place-items:center;width:var(--side);height:var(--side);padding:0;margin:0;border:0;transform:none}
+#musicSplit>button[aria-pressed=true]{color:#102036;background:#92cdff}
+#musicSplit>button:active{filter:brightness(.88)}
+#musicSplit svg{display:block;pointer-events:none}
+@container(max-width:470px){#musicSplit{--side:30px}}
+@media(max-height:550px){#musicSplit{--side:30px}}
 </style>
 <section id="game" aria-label="State Scout"><header><svg width="42" height="46" viewBox="0 0 42 46"><path fill="#2769ec" d="M1 16L14 11L28 16L41 11V38L28 43L14 38L1 43Z"/><path fill="#75adff" d="M14 11L28 16V43L14 38Z"/><path fill="#ff5869" stroke="white" stroke-width="2" d="M21 30Q8 18 8 13A13 13 0 0 1 34 13Q34 18 21 30Z"/><circle fill="white" cx="21" cy="13" r="5"/></svg><div class=brand>State <span>Scout</span></div>
 <div id=clock title="Elapsed time"><svg viewBox="0 0 24 26" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" fill="none"><circle cx="12" cy="15" r="9"/><path d="M9 2h6M12 2v4M19 8l2-2M12 15l3-4"/></svg><span id=time role=timer aria-label="Elapsed time">00:00</span></div>
@@ -312,7 +303,7 @@ footer #version{right:5px;bottom:1px;font-size:9px}
 <div id=controls><button id=autoZoom aria-label="Automatic hover zoom" aria-pressed=true>Auto</button><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button><button id=fit aria-label="Reset view"><svg width=21 height=21 fill=none stroke=currentColor stroke-width=2.4><path d="M2 8V2H8M13 2H19V8M19 13V19H13M8 19H2V13"/></svg></button></div><div id=locator aria-hidden="true" hidden></div><div id=feedback role=status></div><div id=hint role=status aria-live=polite></div><div id=cityAnswer role=status></div><div id=modes role=group aria-label="Choose a quiz"><button id=statesMode>States</button><button id=capitalsMode>Capitals</button></div></main>
 <footer><div id="utilities"><div id=musicSplit role=group aria-label="Audio controls"><button id=musicBtn aria-label="Music" aria-pressed=false><svg width=19 height=19 viewBox="0 0 24 24" fill="currentColor" aria-hidden=true><path d="M9 5L21 2V16A4 3.3 0 1 1 19 13.1V7L11 9V18A4 3.3 0 1 1 9 15.1Z"/><g class=slash fill=none stroke-linecap=round><path d="M3 3L21 21" stroke="#293d56" stroke-width="5"/><path d="M3 3L21 21" stroke="currentColor" stroke-width="2.4"/></g></svg></button><button id=fxOn aria-label="Sound effects" aria-pressed=true><svg width=19 height=19 viewBox="0 0 24 24" aria-hidden=true fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class=waves d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class=mute d="M16 9L22 15M16 15L22 9"/></svg></button><button id=musicSettings aria-label="Audio settings" title="Audio settings" aria-expanded=false aria-controls=musicPanel><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1H11L6 7Z" fill="currentColor"/></svg></button></div>
 <label id=helpToggle title="Briefly name incorrect guesses"><input id=help type=checkbox>Help</label>
-</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.24</small></footer></section>
+</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.25</small></footer></section>
 <aside id="musicPanel" hidden aria-label="Audio settings">
 <div class=line><strong>Audio settings</strong></div>
 <button class=song id=folk>Small Town America</button>
