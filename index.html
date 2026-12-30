@@ -308,7 +308,7 @@ footer #version{right:5px;bottom:1px;font-size:9px}
 <div id=controls><button id=autoZoom aria-label="Automatic hover zoom" aria-pressed=true>Auto</button><button id=plus aria-label="Zoom in">+</button><button id=minus aria-label="Zoom out">−</button><button id=fit aria-label="Reset view"><svg width=21 height=21 fill=none stroke=currentColor stroke-width=2.4><path d="M2 8V2H8M13 2H19V8M19 13V19H13M8 19H2V13"/></svg></button></div><div id=locator aria-hidden="true" hidden></div><div id=feedback role=status></div><div id=hint role=status aria-live=polite></div><div id=cityAnswer role=status></div><div id=modes role=group aria-label="Choose a quiz"><button id=statesMode>States</button><button id=capitalsMode>Capitals</button></div></main>
 <footer><div id="utilities"><div id=musicSplit role=group aria-label="Audio controls"><button id=musicBtn aria-label="Music" aria-pressed=false><svg width=19 height=19 viewBox="0 0 24 24" fill="currentColor" aria-hidden=true><path d="M9 5L21 2V16A4 3.3 0 1 1 19 13.1V7L11 9V18A4 3.3 0 1 1 9 15.1Z"/><g class=slash fill=none stroke-linecap=round><path d="M3 3L21 21" stroke="#293d56" stroke-width="5"/><path d="M3 3L21 21" stroke="currentColor" stroke-width="2.4"/></g></svg></button><button id=fxOn aria-label="Sound effects" aria-pressed=true><svg width=19 height=19 viewBox="0 0 24 24" aria-hidden=true fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class=waves d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class=mute d="M16 9L22 15M16 15L22 9"/></svg></button><button id=musicSettings aria-label="Audio settings" title="Audio settings" aria-expanded=false aria-controls=musicPanel><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1H11L6 7Z" fill="currentColor"/></svg></button></div>
 <label id=helpToggle title="Briefly name incorrect guesses"><input id=help type=checkbox checked>Help</label>
-</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.33</small></footer></section>
+</div><div class=row id=legend></div><div class="row stats"><div class=item><b id=score>0</b> Correct</div><div class=item><b id=accuracy>0%</b> Accuracy</div></div><small id="version">v2.35</small></footer></section>
 <aside id="musicPanel" hidden aria-label="Audio settings">
 <div class=line><strong>Audio settings</strong><button id=defaultSpeed>Reset tempo</button></div>
 <select id=themeSelect aria-label="Music theme"><option value="0">Small Town America</option><option value="1">Retro Geography</option></select>
@@ -802,14 +802,28 @@ const music=(()=>{
 const tracks=[['Small Town America','',110,7],['Retro Geography','',130,3]]
 const rate=24000
 function compose(id,k,sessionSeed,tempo){
- let rng=(sessionSeed+Math.imul(k+1,16381))>>>0
- const pick=a=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return a[Math.floor(rng/4294967296*a.length)]}
- const key=tracks[id][3],beat=60/tempo,N=Math.round(rate*16*beat),out=new Float32Array(N)
+ const country=id===0,key=tracks[id][3],beat=60/tempo,N=Math.round(rate*16*beat),out=new Float32Array(N)
+ // Independent, deterministic parts. Timing changes never enter the score's seed.
+ function mix(n){
+  n=Math.imul(n^(n>>>16),0x7feb352d)
+  n=Math.imul(n^(n>>>15),0x846ca68b)
+  return (n^(n>>>16))>>>0
+ }
+ const base=mix(sessionSeed+Math.imul(id+1,0x632be5ab))^mix(k+0x1b873593)
+ function stream(salt){
+  let state=mix(base^Math.imul(salt,0x9e3779b9))
+  return list=>list[Math.floor(mix(state=(state+0x9e3779b9)>>>0)/4294967296*list.length)]
+ }
+ const harmony=stream(1),tune=stream(2),low=stream(3),rhythm=stream(4),kit=stream(5),comp=stream(6),arrange=stream(7)
+ // Interleave complementary pattern banks to avoid adjacent repeats on either axis.
+ function pickPart(pick,list,offset=0){
+  return pick(list.filter((_,i)=>(i&1)===((sessionSeed+k+offset)&1)))
+ }
+ let seed=1+mix(base^0x51ed270b)%2000000
  const freq=d=>261.625565*Math.pow(2,(key+12*Math.floor(d/7)+[0,2,4,5,7,9,11][(d+70)%7])/12)
- let seed=1+rng%2000000
  function note(b,d,len,g,type,delay=0){
  const f=freq(d),size=Math.ceil(len*beat*rate),offset=Math.round((b*beat+delay)*rate),phase=6.283185*f/rate
- const [attack,decay,h,j]=({guitar:[.004,4,.42,.21],piano:[.009,3,.22,.13],pad:[.48,.25,.17,.09],flute:[.09,.55,.07,.03],bass:[.013,2,.22,.05],pluck:[.003,5,.55,.32],horn:[.17,.45,.4,.19],bell:[.008,4,.13,.07],chip:[.004,.8,0,.29],triangle:[.004,1,0,-.11],kick:[.003,6,0,0],tap:[.001,6,0,0],hat:[.002,6,0,0]})[type]
+ const [attack,decay,h,j]=({guitar:[.004,4,.42,.21],piano:[.009,3,.22,.13],pad:[.48,.25,.17,.09],flute:[.09,.55,.07,.03],bass:[.013,2,.22,.05],pluck:[.003,country?3.5:5,.55,.32],horn:[.17,.45,.4,.19],bell:[.008,4,.13,.07],chip:[.004,.8,0,.29],triangle:[.004,1,0,-.11],kick:[.003,6,0,0],tap:[.001,6,0,0],hat:[.002,6,0,0]})[type]
  let last=0
  for(let i=0;i<size && offset+i<N;i++){
  const t=i/rate,u=i/size,env=Math.min(1,t/attack)*Math.exp(-decay*u)*Math.min(1,(1-u)/(decay<1?.35:.1))
@@ -827,75 +841,245 @@ function compose(id,k,sessionSeed,tempo){
  out[offset+i]+=s*env*g
  }
  }
- const country=id===0,calm=k%6===4,kind=calm?'Interlude':['Main theme','Answer','Variation','Turnaround','Interlude','Reprise'][k%6]
- // Scale degrees start at zero. Dominant sevenths resolve to the tonic.
- const paths=[[0,5,1,4],[0,3,1,4],[0,2,3,4],[0,5,3,4],[0,3,4,0],[0,1,4,0]]
- const roots=pick(k%2?paths.slice(3):paths.slice(0,3))
- const chords=roots.map((r,i)=>r===0?(i===3?[0,2,4]:[0,2,4,5]):[r,r+2,r+4,r+6])
- const labels=roots.map((r,i)=>[i===3?['G','Am7','Bm7','Cmaj7','D7','Em7']:['G6','Am7','Bm7','Cmaj7','D7','Em7'],i===3?['E♭','Fm7','Gm7','A♭maj7','B♭7','Cm7']:['E♭6','Fm7','Gm7','A♭maj7','B♭7','Cm7']][id][r])
- const motif=pick(country?['2012.120','102.10.2','012.21.0','21.012.1']:['2.10.21.','0.12.1.0','12.02.1.','20.1.20.'])
- const swing=country?pick([.04,.06,.08]):0,walk=pick([0,1,2])
- let prev=[-4,-2,0,2],last=4
- function nearest(list,x){return list.reduce((a,b)=>Math.abs(a-x)<=Math.abs(b-x)?a:b)}
- for(let bar=0;bar<4;bar++){
- const r=roots[bar],b=4*bar,tones=chords[bar],final=bar===3
- // Choose a compact inversion with minimum total movement.
- const voices=tones.flatMap(d=>[d-21,d-14,d-7,d,d+7]).filter(d=>d>=-7&&d<=5).sort((a,b)=>a-b)
- const choices=voices.map((_,i)=>voices.slice(i,i+tones.length)).filter(a=>a.length===tones.length)
- const cost=a=>a.reduce((s,d,i)=>s+Math.abs(d-(prev[i]??2))+.18*Math.abs(d),0)
- const v=choices.sort((a,b)=>cost(a)-cost(b))[0];prev=v
- const rhythm=calm?[0,2]:country?[[0,2,3.5],[0,1,2,3],[0,1.5,2,3.5]][walk]:[[0,1.5,2.5,3.5],[0,1,2,3],[0,.75,2,3.5]][walk]
- const next=(roots[bar+1]??0)-14
- rhythm.forEach((t,i)=>{
- let d=r-14+(i%2?4:0)
- if(t>=3)d=next+(next>r-14?-1:1)
- if(t===2)d=r-10
- note(b+t,d,Math.min(country?1.28:.63,4-t),.15,country?'bass':'triangle')
- })
+
+ // Small Town America: one four-bar tune and a related four-bar answer.
+ // Keep the groove, contour and chord route for the entire selected take.
  if(country){
- for(const t of (calm?[1]:walk===2?[.5,1.5,3]:[1,3]))v.forEach((d,i)=>note(b+t,d,.85,.062,'guitar',.011*i))
- }else{
- const order=pick([[0,2,1,3,2,1,0,2],[0,1,2,3,2,0,1,2]])
- order.forEach((n,i)=>{if(!calm||i%2===0)note(b+i/2,v[n%v.length],calm?.88:.42,.063,calm?'bell':'chip')})
+  const take=mix(sessionSeed^0x75a40b19)
+  const pick=(salt,bank)=>bank[mix(take^salt)%bank.length]
+  const routes=[[0,3,4,0],[0,0,4,0],[0,5,3,0],[0,3,0,4]]
+  const route=pick(47,routes)
+  const answering=k%2===1
+  const roots=answering?[0,route[1]===3?5:3,4,0]:route
+  const names={0:'G',3:'C',4:'D',5:'Em'}
+  const chords={0:[-5,-3,0],3:[-4,-2,0],4:[-6,-3,-1],5:[-5,-2,0]}
+  // Matched two-beat figures. Strong beats land on chord tones.
+  const figures={
+   0:[[0,2,4,2],[4,2,0,2],[2,4,7,4],[4,7,4,2],[0,2,4,7],[7,4,2,0],[2,0,2,4],[4,2,4,7]],
+   3:[[3,5,7,5],[5,3,0,3],[3,5,7,5],[7,5,3,5],[3,5,7,7],[7,5,3,0],[3,0,3,5],[5,3,5,7]],
+   4:[[1,4,4,6],[4,1,1,4],[4,6,8,6],[6,8,6,4],[1,4,6,8],[8,6,4,1],[4,1,4,6],[4,6,4,6]],
+   5:[[0,2,5,2],[5,2,0,2],[2,5,7,5],[5,7,5,2],[0,2,5,7],[7,5,2,0],[2,0,2,5],[5,2,5,7]]
+  }
+  const shape=2*(mix(take^83)%4)+(sessionSeed&1)
+  const patterns=[[0,2,3,4,6],[0,1,2,4,6,7],[0,2,4,5,6],[0,1,2,3,4,6],[0,2,4,6,7],[0,1,2,4,5,6]]
+  const meter=patterns[2*(mix(take^61)%3)+(sessionSeed&1)]
+  const swing=pick(79,[.025,.045,.06])
+  const soft=k%8===6
+  let previous=figures[0][shape][0]
+  for(let bar=0;bar<4;bar++){
+   const b=4*bar,r=roots[bar],v=chords[r]
+   note(b,r-14,1.78,.17,'bass')
+   note(b+2,r===5?-12:r-10,1.65,.14,'bass')
+   for(const t of [1,3]){
+    v.forEach((d,i)=>note(b+t,d,1.22,t===1?.069:.06,'guitar',i*.009))
+    note(b+t,0,.19,soft?.026:.048,'tap')
+   }
+   note(b,0,.4,.078,'kick')
+   note(b+2,0,.36,.058,'kick')
+   if(!soft)for(const t of [.5,1.5,2.5,3.5])note(b+t+swing,0,.12,.014,'hat')
+   const final=bar===3
+   let slots=bar===0?meter:bar===2?meter.slice(0,5):[0,2,4,6]
+   if(answering&&bar===0)slots=[0,2,4,5,6]
+   if(k>=2&&bar===2)slots=rhythm([meter.slice(0,5),[0,2,4,6],[0,1,2,4,6]])
+   if(soft)slots=[0,2,4,6]
+   if(final)slots=[0,2,4]
+   const contour=bar===0?shape:(shape+bar+(answering?1:0))%8
+   const pool=figures[r].filter(line=>Math.abs(line[0]-previous)<=3)
+   const line=figures[r][contour]
+   const main=(bar===0||Math.abs(line[0]-previous)<=3)?line:tune(pool)
+   const pitches=main.slice()
+   if(final){
+    if(r===4)pitches.splice(0,4,4,4,figures[0][shape][0]<3?1:6,6)
+    else if(figures[0][shape][0]>=4)pitches.splice(0,4,4,4,7,7)
+    else pitches.splice(0,4,2,2,0,0)
+   }else if(k>0&&bar===1&&tune([true,false])){
+    pitches[3]=tune(chords[r].map(d=>d+7).filter(d=>Math.abs(d-pitches[2])<=3))
+   }
+   const notes=slots.map(i=>{
+    if(i%2===0)return pitches[i/2]
+    const a=pitches[(i-1)/2],c=pitches[(i+1)/2]??4
+    if(Math.abs(a-c)===2)return (a+c)/2
+    return Math.abs(a-c)>=3?a+Math.sign(c-a):c
+   })
+   const times=slots.map(i=>i*.5+(i%2?swing:0))
+   times.forEach((t,j)=>{
+    const span=(times[j+1]??4)-t
+    const g=(slots[j]%4===0?.168:slots[j]%2===0?.137:.097)*(soft?.77:1)
+    note(b+t,notes[j],Math.min(4-t,span+.45),g,'pluck')
+   })
+   previous=notes.at(-1)
+  }
+  return finishMix(soft,answering?'Answer':'Verse',roots.map(r=>names[r]))
  }
- const pattern=final?(r===4?'1.20.1..':'2.1.0...'):calm?'0...1...':bar===1?pick(['1.20.1..','2.10.2..','0.12.0..']):motif
- const line=[]
- for(let i=0;i<8;i++){
- if(pattern[i]==='.')continue
- const degree=tones[+pattern[i]]
- const options=[degree-7,degree,degree+7].filter(d=>d>=0&&d<=11)
- let d=nearest(options,last+(bar===2?1:0))
- if(final&&i>=4&&r===0)d=7
- if(final&&r===4&&i===5)d=6
- line.push([i,d]);last=d
- }
- // Connect thirds with a diatonic passing note on the weak eighth.
- for(let j=1;j<line.length;j++){
- const [i,d]=line[j], [p,h]=line[j-1]
- if(!calm&&i-p===2&&p%2===0&&Math.abs(d-h)===2){line.splice(j,0,[p+1,(d+h)/2]);j++}
- }
- line.forEach(([i,d],j)=>{
- const at=i/2+(i%2?swing:0),span=(line[j+1]?.[0]??8)/2-at
- const voice=calm||bar===1&&k%2?(country?'guitar':'bell'):(country?'pluck':'chip')
- note(b+at,d,Math.min(1.7,span*.93),i%2?.145:.2,voice)
- if(i%4===0&&!calm&&bar===2){
- const lower=nearest(voices.filter(x=>x<=d-2),d-3)
- note(b+at,lower,.72,.079,country?'piano':'triangle')
- }
+ // Degrees 0..6 are the major scale. Each phrase resolves to I or IV-I.
+ const roots=pickPart(harmony,[
+  [0,5,1,4,0],[5,1,4,0],[3,1,4,0],[1,4,0,0],
+  [0,2,3,4,0],[5,2,3,0],[3,0,4,0],[1,5,4,0],
+  [0,4,5,3,0],[5,3,4,0],[3,5,4,0],[1,0,3,0]
+ ])
+ const form=pickPart(arrange,['Roll','Answer','Offbeats','Harmony','Pickup','Echo'],1)
+ const calm=k>0&&k%5===2+mix(sessionSeed+id)%3
+ const kind=calm?'Interlude':form
+ const breakBar=calm?1:arrange([-1,-1,2,-1,1])
+ const swing=country?rhythm([.034,.055,.072,.088]):0
+ const bassGrid=pickPart(low,[
+  [0,2],[0,1,2,3],[0,1.5,2,3.5],[0,.75,2.5,3],
+  [0,1,1.5,2.5,3.5],[0,2,3],[0,.5,1.5,2,3],[0,1.5,2.75,3.5]
+ ],1)
+ const groove=pickPart(kit,[
+  [[0,2],[1,3]],[[0,1.5,2.5],[1,3.5]],[[0,2.75],[1,2.5,3]],[[0,1.75,3],[1,2.5]],
+  [[0,2,3.5],[1,3]],[[0,.75,2.5],[1.5,3]],[[0,1.5,3],[1,2.75]],[[0,2.5],[1,1.75,3]]
+ ])
+ const hats=kit([[.5,1.5,2.5,3.5],[0,1.5,2,3.5],[.5,1,2.5,3,3.5],[.5,2.5]])
+ const strum=pickPart(comp,[[1,3],[.5,1.5,3],[0,1.5,2.5],[.75,2,3.5],[1,2.5,3.5],[.5,2.5]],1)
+ const arp=pickPart(comp,['02132012','10312031','30210123','01321230','20123102','12031203'])
+ const grid=pickPart(rhythm,[
+  [0,2,4,6,8,12,14],[0,3,6,10,12],[0,2,6,8,10,14],[2,4,7,8,12,14],
+  [0,4,8,11,14],[0,3,4,6,9,12,15],[0,1,2,6,8,10,12],[2,5,6,8,11,12],
+  [0,4,6,10,13,14],[0,2,5,8,12],[0,3,6,8,10,12,14],[1,2,4,6,9,10,14]
+ ])
+ const motif=pickPart(tune,[
+  [0,2,4,7,4,2,0],[7,4,2,4,0,2,4],[2,4,0,2,7,4,2],[4,2,0,4,2,7,4],
+  [0,4,2,7,4,7,2],[4,7,4,2,0,2,0],[2,0,2,4,7,4,2],[7,2,4,2,4,0,2],
+  [2,7,4,7,2,4,0],[4,0,2,0,4,7,4],[0,2,0,4,2,7,4],[7,4,7,2,4,2,0]
+ ])
+ const contour=tune([0,1,2,3,4,5]),gate=rhythm([.58,.72,.87,.96]),accent=rhythm([0,2,3,6])
+ const time=x=>x+(x%1===.5?swing:0)
+ const nearest=(list,x)=>list.reduce((a,b)=>Math.abs(a-x)<=Math.abs(b-x)?a:b)
+ const mod=d=>(d%7+7)%7
+ // Some tonic openings use a half-bar change before the second bar.
+ const segments=roots.map((r,i)=>{
+  const b=roots.length===5?Math.max(0,4*(i-1)+(i===1?2:0)):4*i
+  const end=roots.length===5?(i===0?2:4*i):b+4
+  const next=roots[i+1],extra=r===4&&next===0?6:r===0?harmony([5,7,7,6]):harmony([6,6,7])
+  const tones=[r,r+2,r+4,r+extra]
+  const label=(country?['G','Am','Bm','C','D','Em']:['E♭','Fm','Gm','A♭','B♭','Cm'])[r]+(extra===7?'':extra===5?'6':r===0||r===3?'maj7':'7')
+  const inv=[]
+  for(let m=0;m<4;m++)for(let octave=-3;octave<=0;octave++){
+   const triad=tones.slice(0,3)
+   const rotated=extra===7?triad.slice(m).concat(triad.slice(0,m).map(t=>t+7)):tones.slice(m).concat(tones.slice(0,m).map(t=>t+7))
+   if(extra===7)rotated.push(rotated[0]+7)
+   const v=rotated.map(d=>d+7*octave)
+   if(v[0]>=-8&&v[3]<=6&&v.every((d,j)=>!j||d>v[j-1]))inv.push(v)
+  }
+  return {r,b,end,tones,label,inv}
  })
- if(!calm&&bar===1)for(const [i,d] of [[3,v[1]],[3.5,v[0]]])note(b+i,d,.43,.095,country?'piano':'bell')
- if(!calm){
- for(const t of walk===2?[0,1.75,2.5]:[0,2])note(b+t,0,.41,.13,'kick')
- for(const t of [1,3])note(b+t,0,.24,.081,'tap')
- for(let i=0;i<4;i++)note(b+i+.5+swing,0,.14,.025,'hat')
- if(final&&k%2)note(b+3.75,0,.18,.047,'tap')
+ // Choose the least-motion path through the voicings, including the loop seam.
+ let best=Infinity,voicings
+ const center=harmony([-2,-1,0,1])
+ function motion(v,w){
+  return v.reduce((sum,d,j)=>sum+(w[j]-d)**2,0)
  }
+ for(const first of segments[0].inv){
+  let prev=[{v:first,path:[first],cost:0}]
+  for(const seg of segments.slice(1)){
+   prev=seg.inv.map(v=>{
+    const choices=prev.map(p=>({v,path:p.path.concat([v]),cost:p.cost+motion(p.v,v)+.18*Math.abs(v[1]-center)}))
+    return choices.sort((a,b)=>a.cost-b.cost)[0]
+   })
+  }
+  for(const p of prev){
+   const cost=p.cost+motion(p.v,first)
+   if(cost<best){best=cost;voicings=p.path}
+  }
  }
- let sum=0,peak=0
- for(const a of out){sum+=a*a;peak=Math.max(peak,Math.abs(a))}
- const gain=Math.min(.82/peak,(calm?.087:.113)/Math.sqrt(sum/N))
- for(let i=0;i<N;i++)out[i]*=gain*Math.min(1,(N-1-i)/160)
+ const at=t=>segments.find(s=>t>=s.b&&t<s.end)
+ const options=(s,min,max)=>Array.from({length:max-min+1},(_,i)=>min+i).filter(d=>s.tones.some(t=>mod(t)===mod(d)))
+ const bassMode=low([0,1,2,3]),bassGate=low([.6,.78,.95])
+ let last=motif[0]
+ for(let bar=0;bar<4;bar++){
+  const b=4*bar,rest=bar===breakBar,final=bar===3,answer=bar===1||bar===3
+  const quiet=calm||rest
+  const A=at(b),B=at(b+2)
+  const hits=[...new Set([...(quiet?[0,2]:bassGrid),...(A!==B?[2]:[])])].sort((a,b)=>a-b)
+  let bottom=A.r-14
+  hits.forEach((x,i)=>{
+   const s=at(b+x),root=s.r-14
+   let d=root
+   if(b+x!==s.b){
+    const target=(final?0:at(b+4).r)-14
+    const offset=[ [0,4,2,4,0],[0,2,4,2,4],[0,7,4,2,0],[0,4,7,4,2] ][bassMode][i]
+    d=nearest(options(s,-15,-6),root+offset)
+    if(x>=3&&i===hits.length-1&&!final){
+     const dest=nearest([target,target+7].filter(v=>v<=-7),bottom)
+     d=dest+(bottom<=dest?-1:1)
+    }
+   }
+   bottom=d
+   note(b+time(x),d,Math.min(country?1.35:.95,(time(hits[i+1]??4)-time(x))*bassGate),i?.137:.166,country?'bass':'triangle')
+  })
+  if(country){
+   const strokes=quiet?[.5,2.5]:answer&&form==='Offbeats'?[.5,1.5,2.5,3.5]:strum
+   for(const x of strokes){
+    const s=at(b+x),v=voicings[segments.indexOf(s)]
+    const up=x%1!==0
+    v.forEach((d,i)=>note(b+time(x),d,Math.min(s.end-b-time(x)-.08,up?.62:.92),quiet?.046:up?.053:.067,'guitar',(up?3-i:i)*.008))
+   }
+  }else{
+   for(let i=0;i<8;i++){
+    if(quiet&&i%2)continue
+    const s=at(b+i/2),v=voicings[segments.indexOf(s)]
+    note(b+i/2,v[+arp[answer?7-i:i]],quiet?.87:.41,i%2?.046:.062,quiet?'bell':'chip')
+   }
+  }
+  const slots=rest?[]:calm?[0,6,8,12]:final?[0,3,6,8,12]:answer?rhythm([[0,4,6,10],[2,4,8,10,12],[0,3,6,8]]):grid
+  const line=[]
+  slots.forEach((tick,i)=>{
+   const s=at(b+tick/4),pool=options(s,0,11)
+   const goal=(answer?motif[motif.length-1-i]:motif[i])+(bar===2?2:0)+(i===contour?2:0)
+   let d=nearest(pool.filter(n=>Math.abs(n-last)<=5),goal)
+   if(final&&i===slots.length-1)d=nearest([0,7],last)
+   if(s.r===4&&segments[segments.indexOf(s)+1]?.r===0&&i===slots.length-1)d=6
+   if(bar>0&&i===0&&last===6&&s.r===0)d=7
+   line.push([tick,d]);last=d
+  })
+  // Only place non-chord passing tones between stepwise destinations on weak subdivisions.
+  for(let i=1;i<line.length;i++){
+   const [x,d]=line[i-1],[y,h]=line[i]
+   if(y-x===4&&x%4===0&&Math.abs(h-d)===2&&!calm&&tune([true,true,false])){
+    line.splice(i,0,[x+2,(d+h)/2]);i++
+   }
+  }
+  line.forEach(([tick,d],i)=>{
+   const x=time(tick/4),span=time((line[i+1]?.[0]??16)/4)-x
+   const reply=calm||form==='Echo'&&tick>=10||answer&&['Answer','Echo','Pickup'].includes(form)
+   const voice=reply?(country?'guitar':'bell'):(country?'pluck':'chip')
+   const dur=Math.min(1.8,span*(final&&i===line.length-1?.97:gate),at(b+x).end-b-x)
+   note(b+x,d,dur,tick%8===accent?.202:tick%4===0?.178:.142,voice)
+   if((form==='Harmony'||form==='Pickup'&&bar===0&&tick>=8)&&tick%4===0&&!calm){
+    note(b+x,nearest(options(at(b+x),-6,d-2),d-3),dur,.066,country?'piano':'triangle')
+   }
+  })
+  if(rest||bar===1&&line.at(-1)[0]<=10){
+   const v=voicings[segments.indexOf(B)]
+   const fill=rest?[0,.75,1.5,2.5,3]:[3,3.5]
+   fill.forEach((x,i)=>note(b+x,v[[1,2,3,2,1][i]]+7,.48,.111,country?'piano':'bell'))
+  }
+  if(!calm){
+   for(const x of groove[0])note(b+time(x),0,.41,x?.108:.14,'kick')
+   if(!rest){
+    for(const x of groove[1])note(b+time(x),0,.22,.078,'tap')
+    for(const x of hats)note(b+time(x),0,.14,kit([.019,.026,.032]),'hat')
+    if(final&&kit([0,1,1]))for(const x of kit([[3.25,3.75],[3.5,3.75],[3.75]]))note(b+x,0,.15,.055,'tap')
+   }
+  }
+ }
+ return finishMix(calm,kind,segments.map(s=>s.label))
+ function finishMix(calm,kind,labels){
+ // K-weighted mean square at 24 kHz. Reserve headroom with a smooth peak knee.
+ let x1=0,x2=0,y1=0,y2=0,z1=0,z2=0,power=0
+ for(const x of out){
+  const y=1.48790022*x-2.24620547*x1+.90490912*x2+1.39023461*y1-.53683848*y2
+  const z=y-2*y1+y2+1.98014413*z1-.98024282*z2
+  power+=z*z;x2=x1;x1=x;y2=y1;y1=y;z2=z1;z1=z
+ }
+ const gain=(calm?.078:.105)/Math.sqrt(power/N)
+ for(let i=0;i<N;i++){
+  const a=out[i]*gain,v=Math.abs(a)
+  out[i]=(v>.62?Math.sign(a)*(.62+.19*Math.tanh((v-.62)/.19)):a)*Math.min(1,(N-1-i)/120)
+ }
  return {out,kind,N,labels}
+ }
 }
 const toggle=$('musicBtn'),button=$('musicSettings'),panel=$('musicPanel'),key='StateScout.music.205'
 let cfg={enabled:false,id:0,bpm:[110,130],volume:15,loop:false}
@@ -946,6 +1130,11 @@ $('fxLevel').oninput=e=>{
 }
 $('fxLevel').onchange=()=>effect(0)
 
+// Keep the selected score for each theme, even across a reload.
+if(!Array.isArray(cfg.variations)||cfg.variations.length!==2||!cfg.variations.every(Number.isInteger)){
+ cfg.variations=tracks.map(()=>Math.floor(Math.random()*4294967296))
+}
+if(!Array.isArray(cfg.loopPhrase)||cfg.loopPhrase.length!==2||!cfg.loopPhrase.every(n=>Number.isSafeInteger(n)&&n>=0))cfg.loopPhrase=[0,0]
 const presets=[80,90,100,110,120,130,140];
 cfg.bpm=cfg.bpm.map(n=>presets.reduce((a,b)=>Math.abs(n-b)<Math.abs(n-a)?b:a));
 function save(){try{localStorage.setItem(key,JSON.stringify(cfg))}catch{}sync()}
@@ -989,34 +1178,61 @@ function stop(fade=.025){
  queue=[];sync()
 }
 function fail(){issue='Audio unavailable. Try enabling music again.';stop()}
+function activePhrase(){
+ if(!ctx)return null
+ return queue.find(q=>q.end>ctx.currentTime)||queue.at(-1)
+}
 function receive({data}){
- const {token,num,out,skip}=data
+ const {token,num,out,retime}=data
  if(token!==serial||!playing)return
  try{
- const buf=ctx.createBuffer(1,out.length,rate);buf.copyToChannel(out,0)
- const src=ctx.createBufferSource();src.buffer=buf;src.connect(bus)
- const at=Math.max(ctx.currentTime+.012,queue.at(-1)?.end||0)
- const duration=out.length/rate,offset=duration*skip
- src.start(at,offset)
- queue.push({num,src,duration,start:at-offset,end:at-offset+duration})
- job=false
+  const buf=ctx.createBuffer(1,out.length,rate);buf.copyToChannel(out,0)
+  const src=ctx.createBufferSource();src.buffer=buf
+  const amp=ctx.createGain();src.connect(amp);amp.connect(bus)
+  const now=ctx.currentTime, duration=out.length/rate
+  let at=Math.max(now+.012,queue.at(-1)?.end||0),offset=0
+  if(retime&&queue.length){
+   // Keep the old clock running while the worker rebuilds the same score.
+   // Use the actual handoff time, including render latency, to find the beat.
+   at=now+.012
+   const old=queue.find(q=>q.end>at)||queue.at(-1)
+   if(old.num!==num){render(old.num,true);return}
+   const elapsed=Math.max(0,at-old.start)
+   offset=(elapsed%old.duration)/old.duration*duration
+   for(const q of queue){
+    q.amp.gain.setValueAtTime(1,at)
+    q.amp.gain.linearRampToValueAtTime(0,at+.018)
+    q.src.stop(at+.019)
+   }
+   queue=[]
+   amp.gain.setValueAtTime(0,at);amp.gain.linearRampToValueAtTime(1,at+.018)
+  }
+  src.loop=cfg.loop
+  src.start(at,offset)
+  queue.push({num,src,amp,duration,start:at-offset,end:cfg.loop?Infinity:at-offset+duration})
+  job=false
  }catch{fail()}
 }
-function render(num,skip=0){
+function render(num,retime=false){
  job=true
  const args=[cfg.id,num,seed,cfg.bpm[cfg.id]],token=serial
- if(worker)worker.postMessage({args,token,num,skip})
- else setTimeout(()=>{if(token===serial)receive({data:{token,num,skip,out:compose(...args).out}})},0)
+ if(worker)worker.postMessage({args,token,num,retime})
+ else setTimeout(()=>{if(token===serial)receive({data:{token,num,retime,out:compose(...args).out}})},0)
 }
 function fill(){
- if(!playing||job||!queue.length)return
+ if(!playing||job||!queue.length||cfg.loop)return
  while(queue.length>1&&queue[0].end<=ctx.currentTime)queue.shift()
  const last=queue.at(-1)
- if(last.end-ctx.currentTime<2)render(last.num+(cfg.loop?0:1))
+ if(last.end-ctx.currentTime<2)render(last.num+1)
+}
+function retimeCurrent(){
+ if(!playing)return
+ const index=activePhrase()?.num??(cfg.loop?cfg.loopPhrase[cfg.id]:0)
+ serial++
+ render(index,queue.length>0)
 }
 function start(keep=false){
- const q=keep&&queue.find(p=>p.end>ctx.currentTime)
- const skip=q?Math.max(0,(ctx.currentTime-q.start)/q.duration):0
+ const index=keep?activePhrase()?.num??0:cfg.loop?cfg.loopPhrase[cfg.id]:0
  stop();issue=''
  try{
  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
@@ -1030,23 +1246,48 @@ function start(keep=false){
  worker.onerror=()=>{worker.terminate();worker=null;if(playing)start(true)}
  }catch{worker=null}
  }
- if(!keep)seed=Math.floor(Math.random()*4294967296)
+ seed=cfg.variations[cfg.id]
  bus=ctx.createGain();bus.connect(ctx.destination)
  bus.gain.setValueAtTime(0,ctx.currentTime);bus.gain.linearRampToValueAtTime(cfg.volume/100,ctx.currentTime+.09)
- playing=true;preview=!round&&!cfg.enabled;render(q?q.num:0,skip);interval=setInterval(fill,220);sync()
+ playing=true;preview=!round&&!cfg.enabled;render(index);interval=setInterval(fill,220);sync()
  }catch{fail()}
 }
 toggle.onclick=()=>{cfg.enabled=!cfg.enabled;issue='';if(cfg.enabled)start();else stop();save()}
 $('level').oninput=e=>{cfg.volume=+e.target.value;if(bus)bus.gain.setTargetAtTime(cfg.volume/100,ctx.currentTime,.018);save()}
 
-function speed(n){cfg.bpm[cfg.id]=n;if(playing)start(true);save()}
+function speed(n){if(n===cfg.bpm[cfg.id])return;cfg.bpm[cfg.id]=n;retimeCurrent();save()}
 for(const n of presets)$('bpm'+n).onclick=()=>{if(cfg.bpm[cfg.id]!==n)speed(n)}
 $('defaultSpeed').onclick=()=>speed(tracks[cfg.id][2])
-$('repeatMusic').onchange=e=>{cfg.loop=e.target.checked;if(playing)start(true);save()}
+$('repeatMusic').onchange=e=>{
+ cfg.loop=e.target.checked
+ const q=activePhrase()
+ cfg.loopPhrase[cfg.id]=cfg.loop?(q?.num??0):0
+ if(q){
+  // Keep the exact buffer audible. Discard any pre-queued next phrase.
+  for(const other of queue)if(other!==q)other.src.stop()
+  queue=[q]
+  q.src.loop=cfg.loop
+  if(cfg.loop)q.end=Infinity
+  else{
+   const cycles=Math.floor(Math.max(0,ctx.currentTime-q.start)/q.duration)
+   q.start+=cycles*q.duration
+   q.end=q.start+q.duration
+  }
+  if(job){serial++;job=false;if(q.src.buffer.length!==Math.round(rate*16*(60/cfg.bpm[cfg.id])))retimeCurrent()}
+  fill()
+ }
+ save()
+}
 function change(id){cfg.id=id;if(!round||cfg.enabled)start();save()}
 $('themeSelect').onchange=e=>change(+e.target.value)
-$('shuffleMusic').onclick=()=>change(cfg.id)
-sync()
+$('shuffleMusic').onclick=()=>{
+ const i=cfg.id
+ const phrase=activePhrase()?.num??(cfg.loop?cfg.loopPhrase[i]:0)
+ cfg.variations[i]=(cfg.variations[i]+1+(phrase&1))>>>0
+ cfg.loopPhrase[i]=0
+ change(i)
+}
+save()
 return {
  effect,silenceFX,
  play(){close();round=true;silenceFX();effect(3);if(cfg.enabled&&!playing)start();sync()},
